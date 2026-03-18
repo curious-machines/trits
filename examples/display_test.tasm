@@ -1,0 +1,54 @@
+; Display test - draws a colored gradient pattern on a 16x16 display
+; Framebuffer at memory address 10000
+; MMIO registers: 65500 (FB_BASE), 65501 (FB_WIDTH), 65502 (FB_HEIGHT), 65503 (FB_ENABLE)
+
+    ; Set up display MMIO registers
+    ; R5 = base address for MMIO registers (65500)
+    LI R5, 65500
+
+    ; FB_BASE = 10000
+    LI R4, 10000
+    STORE R5, R4, 0         ; mem[65500] = 10000
+
+    ; FB_WIDTH = 16
+    LOADI R4, 16
+    STORE R5, R4, 1         ; mem[65501] = 16
+
+    ; FB_HEIGHT = 16
+    STORE R5, R4, 2         ; mem[65502] = 16
+
+    ; FB_ENABLE = 1 (P trit = on)
+    LOADI R4, 1
+    STORE R5, R4, 3         ; mem[65503] = 1
+
+    ; Fill framebuffer with a gradient pattern
+    ; R8 = pixel counter (0 to 255)
+    ; R9 = framebuffer base address (10000)
+    ; R10 = total pixel count (256 = 16x16)
+    LOADI R8, 0
+    LI R9, 10000
+    LI R10, 256
+
+    ; R12 = multiplier to spread values across trit positions
+    ; 3^10 = 59049; this shifts counter values into the mid-range trits
+    ; so they hit the R/G/B channel bit positions in the pixel word layout
+    LI R12, 59049
+
+draw_loop:
+    ; Compute framebuffer address: R11 = base + counter
+    ADD R11, R9, R8
+
+    ; Create a pixel value by multiplying counter by 3^10
+    ; This spreads the incrementing value across the word,
+    ; producing a gradient of colors across the framebuffer.
+    MUL R13, R8, R12
+
+    ; Write pixel to framebuffer
+    STORE R11, R13, 0       ; mem[base + counter] = pixel value
+
+    ; Increment counter and loop
+    ADDI R8, R8, 1
+    CMP R8, R10
+    BLT R0, draw_loop
+
+    HALT

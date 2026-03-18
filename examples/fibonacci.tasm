@@ -1,0 +1,14 @@
+; Fibonacci sequence: compute fib(10) = 55
+; Result ends up in R5
+
+    LOADI R4, 1      ; fib(n-2)
+    LOADI R5, 1      ; fib(n-1)
+    LOADI R6, 8      ; counter (compute fib(10))
+loop:
+    ADD R7, R4, R5   ; fib(n) = fib(n-1) + fib(n-2)
+    MOV R4, R5       ; shift: n-2 = n-1
+    MOV R5, R7       ; shift: n-1 = n
+    ADDI R6, R6, -1  ; counter--
+    CMPI R6, 0
+    BNE R0, loop     ; if counter != 0, loop
+    HALT

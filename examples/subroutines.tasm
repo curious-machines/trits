@@ -1,0 +1,60 @@
+; subroutines.tasm - Demonstrate function calls and the stack
+;
+; Computes factorial(7) = 5040 using a recursive subroutine.
+; Shows the calling convention: JAL/RET, stack-based register saving.
+;
+; Register conventions:
+;   R0  = ZERO (hardwired)
+;   R1  = RA (return address)
+;   R2  = SP (stack pointer)
+;   R3  = FP (frame pointer, unused here)
+;   R4  = argument / return value for factorial
+;   R5  = temporary in factorial
+
+    ; ---- Initialize stack pointer ----
+    ; Stack grows downward from high memory
+    LI R2, 60000            ; SP = 60000
+
+    ; ---- Call factorial(7) ----
+    LOADI R4, 7             ; argument: n = 7
+    CALL factorial          ; R4 = factorial(7)
+
+    ; R4 now contains 5040
+    ; Copy to R6 for visibility in register dump
+    MOV R6, R4
+
+    HALT
+
+; ============================================================
+; factorial(n) - Recursive factorial
+; Input:  R4 = n
+; Output: R4 = n!
+; Uses stack to save RA and local state.
+; ============================================================
+factorial:
+    ; Base case: if n <= 1, return 1
+    CMPI R4, 1
+    BGT R0, fact_recurse
+    ; n <= 1: return 1
+    LOADI R4, 1
+    RET
+
+fact_recurse:
+    ; Save RA and n on the stack
+    ADDI R2, R2, -2         ; SP -= 2 (allocate 2 words)
+    STORE R2, R1, 0         ; save RA at [SP]
+    STORE R2, R4, 1         ; save n at [SP+1]
+
+    ; Recursive call: factorial(n-1)
+    ADDI R4, R4, -1         ; R4 = n - 1
+    CALL factorial           ; R4 = factorial(n-1)
+
+    ; Restore n and RA
+    LOAD R5, R2, 1          ; R5 = saved n
+    LOAD R1, R2, 0          ; restore RA
+    ADDI R2, R2, 2          ; SP += 2 (deallocate)
+
+    ; Multiply: R4 = n * factorial(n-1)
+    MUL R4, R5, R4
+
+    RET

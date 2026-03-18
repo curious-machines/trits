@@ -1,0 +1,210 @@
+; hello_display.tasm - Draw "HELLO" as block letters on a 32x32 display
+;
+; Each letter is 5 pixels wide, 7 pixels tall, with 1 pixel gap between.
+; Total width: 5*5 + 4*1 = 29 pixels (fits in 32).
+; Letters start at row 12 (vertically centered).
+;
+; Pixel color: we use a large positive value that produces a bright pixel.
+; The display maps trit-channel values to u8; a large positive word produces
+; bright, high-alpha pixels.
+;
+; Display: 32x32 framebuffer at address 10000
+; MMIO registers: 65500 (FB_BASE), 65501 (FB_WIDTH), 65502 (FB_HEIGHT), 65503 (FB_ENABLE)
+
+    ; ---- Set up display MMIO registers ----
+    LI R5, 65500            ; MMIO base
+
+    LI R4, 10000
+    STORE R5, R4, 0         ; FB_BASE = 10000
+
+    LOADI R4, 32
+    STORE R5, R4, 1         ; FB_WIDTH = 32
+    STORE R5, R4, 2         ; FB_HEIGHT = 32
+
+    LOADI R4, 1
+    STORE R5, R4, 3         ; FB_ENABLE = 1
+
+    ; ---- Compute pixel color ----
+    ; We want a bright white pixel. Use a large positive value.
+    ; MUL two moderate values to spread trits across the word.
+    ; 59049 = 3^10; multiplying by a moderate value spreads bits nicely.
+    LI R20, 59049           ; 3^10
+    LOADI R21, 100
+    MUL R20, R20, R21       ; R20 = 5904900 (bright pixel value)
+
+    ; ---- Constants ----
+    LI R9, 10000            ; framebuffer base
+    LOADI R10, 32           ; display width
+    LOADI R11, 12           ; starting row (Y offset)
+
+    ; ---- Draw letter H (column 0) ----
+    ; H: left column (x=1), right column (x=5), crossbar at row 3
+
+    ; Left column of H: x=1, y=0..6
+    LOADI R12, 1            ; x offset for H
+    LOADI R13, 0            ; y counter
+draw_h_left:
+    CALL draw_pixel
+    ADDI R13, R13, 1
+    CMPI R13, 7
+    BLT R0, draw_h_left
+
+    ; Right column of H: x=5, y=0..6
+    LOADI R12, 5
+    LOADI R13, 0
+draw_h_right:
+    CALL draw_pixel
+    ADDI R13, R13, 1
+    CMPI R13, 7
+    BLT R0, draw_h_right
+
+    ; Crossbar of H: x=2..4, y=3
+    LOADI R13, 3
+    LOADI R12, 2
+    CALL draw_pixel
+    LOADI R12, 3
+    CALL draw_pixel
+    LOADI R12, 4
+    CALL draw_pixel
+
+    ; ---- Draw letter E (column offset 6) ----
+    ; E: left column, top/middle/bottom bars
+
+    ; Left column: x=7, y=0..6
+    LOADI R12, 7
+    LOADI R13, 0
+draw_e_left:
+    CALL draw_pixel
+    ADDI R13, R13, 1
+    CMPI R13, 7
+    BLT R0, draw_e_left
+
+    ; Top bar: x=8..11, y=0
+    LOADI R13, 0
+    LOADI R12, 8
+    CALL draw_pixel
+    LOADI R12, 9
+    CALL draw_pixel
+    LOADI R12, 10
+    CALL draw_pixel
+    LOADI R12, 11
+    CALL draw_pixel
+
+    ; Middle bar: x=8..10, y=3
+    LOADI R13, 3
+    LOADI R12, 8
+    CALL draw_pixel
+    LOADI R12, 9
+    CALL draw_pixel
+    LOADI R12, 10
+    CALL draw_pixel
+
+    ; Bottom bar: x=8..11, y=6
+    LOADI R13, 6
+    LOADI R12, 8
+    CALL draw_pixel
+    LOADI R12, 9
+    CALL draw_pixel
+    LOADI R12, 10
+    CALL draw_pixel
+    LOADI R12, 11
+    CALL draw_pixel
+
+    ; ---- Draw letter L (column offset 12) ----
+    ; L: left column, bottom bar
+
+    ; Left column: x=13, y=0..6
+    LOADI R12, 13
+    LOADI R13, 0
+draw_l1_left:
+    CALL draw_pixel
+    ADDI R13, R13, 1
+    CMPI R13, 7
+    BLT R0, draw_l1_left
+
+    ; Bottom bar: x=14..17, y=6
+    LOADI R13, 6
+    LOADI R12, 14
+    CALL draw_pixel
+    LOADI R12, 15
+    CALL draw_pixel
+    LOADI R12, 16
+    CALL draw_pixel
+    LOADI R12, 17
+    CALL draw_pixel
+
+    ; ---- Draw letter L (column offset 18) ----
+
+    ; Left column: x=19, y=0..6
+    LOADI R12, 19
+    LOADI R13, 0
+draw_l2_left:
+    CALL draw_pixel
+    ADDI R13, R13, 1
+    CMPI R13, 7
+    BLT R0, draw_l2_left
+
+    ; Bottom bar: x=20..23, y=6
+    LOADI R13, 6
+    LOADI R12, 20
+    CALL draw_pixel
+    LOADI R12, 21
+    CALL draw_pixel
+    LOADI R12, 22
+    CALL draw_pixel
+    LOADI R12, 23
+    CALL draw_pixel
+
+    ; ---- Draw letter O (column offset 24) ----
+    ; O: left column, right column, top bar, bottom bar
+
+    ; Left column: x=25, y=0..6
+    LOADI R12, 25
+    LOADI R13, 0
+draw_o_left:
+    CALL draw_pixel
+    ADDI R13, R13, 1
+    CMPI R13, 7
+    BLT R0, draw_o_left
+
+    ; Right column: x=29, y=0..6
+    LOADI R12, 29
+    LOADI R13, 0
+draw_o_right:
+    CALL draw_pixel
+    ADDI R13, R13, 1
+    CMPI R13, 7
+    BLT R0, draw_o_right
+
+    ; Top bar: x=26..28, y=0
+    LOADI R13, 0
+    LOADI R12, 26
+    CALL draw_pixel
+    LOADI R12, 27
+    CALL draw_pixel
+    LOADI R12, 28
+    CALL draw_pixel
+
+    ; Bottom bar: x=26..28, y=6
+    LOADI R13, 6
+    LOADI R12, 26
+    CALL draw_pixel
+    LOADI R12, 27
+    CALL draw_pixel
+    LOADI R12, 28
+    CALL draw_pixel
+
+    HALT
+
+; ---- Subroutine: draw_pixel ----
+; Draws a pixel at (R12, R13 + R11) on the framebuffer.
+; R9 = framebuffer base, R10 = display width, R11 = Y offset
+; R20 = pixel color value
+; Clobbers: R14, R15
+draw_pixel:
+    ADD R14, R13, R11       ; actual_y = y + y_offset
+    MUL R15, R14, R10       ; row_offset = actual_y * width
+    ADD R15, R15, R12       ; pixel_offset = row_offset + x
+    ADD R15, R15, R9        ; address = fb_base + pixel_offset
+    STORE R15, R20, 0       ; mem[address] = pixel color
+    RET

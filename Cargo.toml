@@ -1,0 +1,14 @@
+[workspace]
+members = [
+    "crates/trit-core",
+    "crates/processor",
+    "crates/asm",
+    "crates/gui",
+    "crates/display",
+    "crates/cli",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"

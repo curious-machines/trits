@@ -1,0 +1,120 @@
+; ternary_logic.tasm - Demonstrate ternary-specific operations
+;
+; This program showcases operations unique to balanced ternary:
+; TMIN, TMAX, TNOT, TCONS, TANY, TSUM, TMUL, TSHIFT, TINV
+;
+; It also implements a ternary majority vote function using
+; these primitives.
+;
+; We use ternary literals (0t...) to make trit patterns visible.
+
+    ; ============================================================
+    ; Part 1: Basic ternary operations
+    ; ============================================================
+
+    ; Load test values using ternary literals
+    ; 0tPNZ = P at trit 2, N at trit 1, Z at trit 0 = 9 - 3 + 0 = 6
+    LOADI R4, 0tPNZ         ; R4 = PNZ (value 6)
+    ; 0tNPZ = N at trit 2, P at trit 1, Z at trit 0 = -9 + 3 + 0 = -6
+    LOADI R5, 0tNPZ         ; R5 = NPZ (value -6)
+
+    ; TNOT: flip N<->P, Z stays Z
+    ; PNZ -> NPN (negate each trit)
+    TNOT R6, R4             ; R6 = TNOT(PNZ) = NPZ... wait, that's -6 = TNOT(6)
+    ; TNOT is equivalent to arithmetic negation in balanced ternary!
+
+    ; TMIN: tritwise min (ternary AND)
+    ; PNZ min NPZ -> per-trit: min(P,N)=N, min(N,P)=N, min(Z,Z)=Z = NNZ
+    TMIN R7, R4, R5         ; R7 = NNZ = -9 - 3 = -12
+
+    ; TMAX: tritwise max (ternary OR)
+    ; PNZ max NPZ -> per-trit: max(P,N)=P, max(N,P)=P, max(Z,Z)=Z = PPZ
+    TMAX R8, R4, R5         ; R8 = PPZ = 9 + 3 = 12
+
+    ; TCONS: consensus (agree or zero)
+    ; PNZ cons NPZ -> per-trit: cons(P,N)=Z, cons(N,P)=Z, cons(Z,Z)=Z = ZZZ
+    TCONS R9, R4, R5        ; R9 = ZZZ = 0 (they disagree everywhere)
+
+    ; TANY: returns non-zero when inputs differ, Z when same
+    ; PNZ any NPZ -> per-trit: any(P,N)=P, any(N,P)=N, any(Z,Z)=Z = PNZ
+    TANY R10, R4, R5        ; R10 = PNZ = 6
+
+    ; ============================================================
+    ; Part 2: Arithmetic-like ternary ops
+    ; ============================================================
+
+    LOADI R4, 0tPPP          ; R4 = PPP = 13
+    LOADI R5, 0tPPN          ; R5 = PPN = 9 + 3 - 1 = 11
+
+    ; TSUM: per-trit sum mod 3 (no carry)
+    ; PPP tsum PPN -> per-trit: tsum(P,P)=N, tsum(P,P)=N, tsum(P,N)=Z = NNZ
+    TSUM R11, R4, R5        ; R11 = NNZ = -12
+
+    ; TMUL: per-trit multiply
+    ; PPP tmul PPN -> per-trit: tmul(P,P)=P, tmul(P,P)=P, tmul(P,N)=N = PPN
+    TMUL R12, R4, R5        ; R12 = PPN = 11
+
+    ; ============================================================
+    ; Part 3: Cycle operations (TSHIFT and TINV)
+    ; ============================================================
+
+    ; NOTE: TSHIFT and TINV operate on ALL 27 trits of the word.
+    ; When loading a small number, the upper trits are Z. TSHIFT
+    ; converts Z->P, so the result has many P trits in the upper
+    ; positions, producing a large number. This is correct behavior.
+
+    ; Use 0tPPP (= 13, all P in lowest 3 trits, rest Z)
+    LOADI R4, 0tPPP          ; R4 = PPP = 13
+
+    ; TSHIFT: cycle each trit N->Z->P->N
+    ; The 3 low P trits become N, the 24 upper Z trits become P
+    ; Result is a large positive number with NNN in low trits
+    TSHIFT R13, R4           ; R13 = PP...PNNN
+
+    ; TINV: inverse cycle P->Z->N->P
+    ; The 3 low P trits become Z, the 24 upper Z trits become N
+    ; Result is a large negative number with ZZZ in low trits
+    TINV R14, R4             ; R14 = NN...NZZZ
+
+    ; Key property: applying TSHIFT three times returns to original
+    TSHIFT R15, R4
+    TSHIFT R15, R15
+    TSHIFT R15, R15          ; R15 should equal R4 = 13
+
+    ; ============================================================
+    ; Part 4: Majority vote using ternary logic
+    ; ============================================================
+    ; Given three inputs A, B, C, the majority vote selects the
+    ; value that appears in at least 2 of 3 inputs (per trit).
+    ; Formula: majority(A,B,C) = TMAX(TMIN(A,B), TMAX(TMIN(A,C), TMIN(B,C)))
+    ;
+    ; Example: A=PNP, B=PPN, C=NPN
+    ;   Trit 0: P, N, N -> majority = N
+    ;   Trit 1: N, P, P -> majority = P
+    ;   Trit 2: P, P, N -> majority = P
+    ;   Result: PPN = 11
+
+    LOADI R4, 0tPNP          ; A = PNP = 9 - 3 + 1 = 7
+    LOADI R5, 0tPPN          ; B = PPN = 9 + 3 - 1 = 11
+    LOADI R6, 0tNPN          ; C = NPN = -9 + 3 - 1 = -7
+
+    ; Compute majority(A, B, C)
+    TMIN R7, R4, R5          ; R7 = TMIN(A, B)
+    TMIN R8, R4, R6          ; R8 = TMIN(A, C)
+    TMIN R16, R5, R6         ; R16 = TMIN(B, C)
+    TMAX R17, R8, R16        ; R17 = TMAX(TMIN(A,C), TMIN(B,C))
+    TMAX R18, R7, R17        ; R18 = majority(A, B, C) = PPN = 11
+
+    HALT
+
+    ; Final register state (some registers overwritten by later sections):
+    ; R6  = -7  (Part 4: TMIN(A, C) where C=NPN)
+    ; R7  = 5   (Part 4: TMIN(A, B) = TMIN(PNP, PPN) = PNN)
+    ; R8  = -13 (Part 4: TMIN(A, C) = TMIN(PNP, NPN) = NNN)
+    ; R10 = 6   (Part 1: TANY(PNZ, NPZ) = PNZ)
+    ; R11 = -12 (Part 2: TSUM(PPP, PPN) = NNZ)
+    ; R12 = 11  (Part 2: TMUL(PPP, PPN) = PPN)
+    ; R13 = large positive (Part 3: TSHIFT turns Z trits to P)
+    ; R14 = large negative (Part 3: TINV turns Z trits to N)
+    ; R15 = 13  (Part 3: triple TSHIFT = identity)
+    ; R18 = 11  (Part 4: majority(PNP, PPN, NPN) = PPN)

@@ -1,0 +1,89 @@
+; fp_demo.tasm - Integer math demonstration
+;
+; Computes the integer square root of a number using Newton's method.
+; Target: isqrt(625) = 25
+;
+; Also demonstrates:
+;   - Division and modulus
+;   - Iterative refinement (Newton's method for integer sqrt)
+;   - Comparison and conditional branching
+;
+; Algorithm: Newton's method for integer square root
+;   guess = n / 2
+;   repeat:
+;     new_guess = (guess + n / guess) / 2
+;     if new_guess >= guess: break
+;     guess = new_guess
+;
+; Register usage:
+;   R4  = n (the number to compute sqrt of)
+;   R5  = guess (current approximation)
+;   R6  = n / guess
+;   R7  = guess + n/guess
+;   R8  = new_guess = (guess + n/guess) / 2
+;   R9  = constant 2
+;   R10 = final result
+
+    ; ---- Load the target number ----
+    LI R4, 625              ; n = 625
+
+    ; ---- Initial guess: n / 2 ----
+    LOADI R9, 2             ; constant 2
+    DIV R5, R4, R9          ; guess = 625 / 2 = 312
+
+newton_loop:
+    ; Compute n / guess
+    DIV R6, R4, R5          ; R6 = n / guess
+
+    ; Compute (guess + n/guess)
+    ADD R7, R5, R6          ; R7 = guess + n/guess
+
+    ; Compute new_guess = (guess + n/guess) / 2
+    DIV R8, R7, R9          ; R8 = new_guess
+
+    ; If new_guess >= guess, we've converged
+    CMP R8, R5
+    BGE R0, done
+
+    ; Update guess and continue
+    MOV R5, R8
+    JUMP newton_loop
+
+done:
+    ; R5 = isqrt(625) = 25
+    MOV R10, R5             ; copy result to R10
+
+    ; ---- Verify: compute R10 * R10 ----
+    MUL R11, R10, R10       ; R11 = 25 * 25 = 625
+
+    ; ---- Check if R11 == R4 (should be equal) ----
+    CMP R11, R4             ; compare 625 with 625 -> condition = Z (equal)
+
+    ; ---- Bonus: compute remainder for non-perfect squares ----
+    ; isqrt(700) demonstration
+    LI R4, 700
+
+    DIV R5, R4, R9          ; initial guess = 350
+
+newton_loop2:
+    DIV R6, R4, R5
+    ADD R7, R5, R6
+    DIV R8, R7, R9
+    CMP R8, R5
+    BGE R0, done2
+    MOV R5, R8
+    JUMP newton_loop2
+
+done2:
+    MOV R12, R5             ; R12 = isqrt(700) = 26
+    MUL R13, R12, R12       ; R13 = 26 * 26 = 676
+    SUB R14, R4, R13        ; R14 = 700 - 676 = 24 (remainder)
+
+    HALT
+
+    ; Final register state:
+    ; R10 = 25  (isqrt(625))
+    ; R11 = 625 (verification: 25*25)
+    ; R12 = 26  (isqrt(700))
+    ; R13 = 676 (26*26)
+    ; R14 = 24  (remainder: 700 - 676)

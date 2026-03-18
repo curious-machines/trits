@@ -1,0 +1,8 @@
+[package]
+name = "asm"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+trit-core = { path = "../trit-core" }
+processor = { path = "../processor" }

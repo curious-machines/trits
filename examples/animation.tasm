@@ -1,0 +1,96 @@
+; animation.tasm - Animate a moving bar bouncing across a 32x32 display
+;
+; A vertical bar (2 pixels wide, 8 pixels tall) moves horizontally,
+; bouncing off the left and right edges. The bar is redrawn each frame
+; after clearing the framebuffer.
+;
+; Display: 32x32 framebuffer at address 10000
+; MMIO registers: 65500-65503
+
+    ; ---- Set up display MMIO registers ----
+    LI R5, 65500
+
+    LI R4, 10000
+    STORE R5, R4, 0         ; FB_BASE = 10000
+
+    LOADI R4, 32
+    STORE R5, R4, 1         ; FB_WIDTH = 32
+    STORE R5, R4, 2         ; FB_HEIGHT = 32
+
+    LOADI R4, 1
+    STORE R5, R4, 3         ; FB_ENABLE = 1
+
+    ; ---- Constants ----
+    LI R9, 10000            ; framebuffer base
+    LOADI R10, 32           ; display width/height
+    LI R11, 1024            ; total pixels (32*32)
+
+    ; Pixel color: bright green-ish
+    LI R20, 59049           ; 3^10
+    LOADI R21, 80
+    MUL R20, R20, R21       ; R20 = pixel color
+
+    ; ---- Animation state ----
+    LOADI R15, 0            ; bar X position (left edge)
+    LOADI R16, 1            ; X velocity (+1 = moving right)
+    LOADI R17, 12           ; bar Y position (top edge)
+    LOADI R18, 2            ; bar width
+    LOADI R19, 8            ; bar height
+
+main_loop:
+    ; ---- Clear framebuffer ----
+    ; Fill all pixels with zero (mid-gray, becomes background)
+    MOV R4, R9              ; R4 = current address
+    ADD R6, R9, R11         ; R6 = end address
+clear_loop:
+    STORE R4, R0, 0         ; mem[addr] = 0
+    ADDI R4, R4, 1
+    CMP R4, R6
+    BLT R0, clear_loop
+
+    ; ---- Draw bar ----
+    ; Draw a rectangle at (R15, R17) of size (R18 x R19)
+    LOADI R7, 0             ; dy = 0
+draw_row:
+    LOADI R8, 0             ; dx = 0
+draw_col:
+    ; Compute pixel address: fb_base + (R17 + dy) * width + (R15 + dx)
+    ADD R4, R17, R7         ; y = bar_y + dy
+    MUL R4, R4, R10         ; y * width
+    ADD R4, R4, R15         ; + bar_x
+    ADD R4, R4, R8          ; + dx
+    ADD R4, R4, R9          ; + fb_base
+    STORE R4, R20, 0        ; write pixel
+
+    ADDI R8, R8, 1
+    CMP R8, R18
+    BLT R0, draw_col
+
+    ADDI R7, R7, 1
+    CMP R7, R19
+    BLT R0, draw_row
+
+    ; ---- Update position ----
+    ADD R15, R15, R16       ; x += velocity
+
+    ; Bounce off right wall: if x + bar_width >= 32, reverse
+    ADD R4, R15, R18
+    CMP R4, R10
+    BLT R0, check_left
+    ; Hit right wall
+    NEG R16, R16            ; reverse velocity
+    ADD R15, R15, R16       ; step back
+    ADD R15, R15, R16       ; and one more (undo the forward step)
+
+check_left:
+    ; Bounce off left wall: if x < 0, reverse
+    CMPI R15, 0
+    BGE R0, frame_done
+    ; Hit left wall
+    NEG R16, R16
+    ADD R15, R15, R16
+    ADD R15, R15, R16
+
+frame_done:
+    ; Loop forever (the CPU speed provides natural delay)
+    JUMP main_loop

@@ -1,0 +1,12 @@
+[package]
+name = "gui"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+trit-core = { path = "../trit-core" }
+processor = { path = "../processor" }
+asm = { path = "../asm" }
+display = { path = "../display" }
+eframe = "0.31"
+egui = "0.31"
