@@ -1,10 +1,11 @@
 use crate::app::DebuggerApp;
 
 fn format_speed(speed: usize) -> String {
-    if speed >= 10000 {
-        "Max".to_string()
-    } else {
-        format!("{speed}/frame")
+    match speed {
+        1_000_000 => "1M/frame".to_string(),
+        100_000 => "100K/frame".to_string(),
+        s if s >= 10000 => format!("{}K/frame", s / 1000),
+        s => format!("{s}/frame"),
     }
 }
 
@@ -35,7 +36,7 @@ pub fn show_controls(ui: &mut egui::Ui, app: &mut DebuggerApp) {
         egui::ComboBox::from_id_salt("speed")
             .selected_text(format_speed(app.run_speed))
             .show_ui(ui, |ui| {
-                for &speed in &[1, 10, 100, 1000, 10000] {
+                for &speed in &[1, 10, 100, 1000, 10000, 100_000, 1_000_000] {
                     ui.selectable_value(&mut app.run_speed, speed, format_speed(speed));
                 }
             });

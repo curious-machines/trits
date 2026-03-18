@@ -25,12 +25,18 @@
     STORE R5, R4, 3         ; FB_ENABLE = 1
 
     ; ---- Compute pixel color ----
-    ; We want a bright white pixel. Use a large positive value.
-    ; MUL two moderate values to spread trits across the word.
-    ; 59049 = 3^10; multiplying by a moderate value spreads bits nicely.
-    LI R20, 59049           ; 3^10
-    LOADI R21, 100
-    MUL R20, R20, R21       ; R20 = 5904900 (bright pixel value)
+    ; White pixel: max out R, G, and B channels (trits 9-26 all P)
+    ; Build by ORing (TMAX) shifted channel values
+    ; Each channel max = 364 (all 6 trits P)
+    LOADI R20, 364          ; max 6-trit value
+    LOADI R21, 9            ; B channel starts at trit 9
+    SHL R22, R20, R21       ; B = max
+    LOADI R21, 15           ; G channel starts at trit 15
+    SHL R23, R20, R21       ; G = max
+    LOADI R21, 21           ; R channel starts at trit 21
+    SHL R20, R20, R21       ; R = max
+    TMAX R20, R20, R23      ; R | G
+    TMAX R20, R20, R22      ; R | G | B = white pixel
 
     ; ---- Constants ----
     LI R9, 10000            ; framebuffer base

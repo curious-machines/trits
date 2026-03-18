@@ -25,10 +25,12 @@
     LOADI R10, 32           ; display width/height
     LI R11, 1024            ; total pixels (32*32)
 
-    ; Pixel color: bright green-ish
-    LI R20, 59049           ; 3^10
-    LOADI R21, 80
-    MUL R20, R20, R21       ; R20 = pixel color
+    ; Pixel color: bright green
+    ; G channel = trits 15-20; set all 6 to P (value 364 = max)
+    ; 364 shifted left by 15 trit positions lands in the G channel
+    LOADI R20, 364          ; max 6-trit value
+    LOADI R21, 15           ; G channel starts at trit 15
+    SHL R20, R20, R21       ; R20 = green pixel
 
     ; ---- Animation state ----
     LOADI R15, 0            ; bar X position (left edge)

@@ -58,12 +58,12 @@ impl DisplayState {
         for i in 0..pixel_count {
             let addr = self.fb_base + i as i64;
             let word = memory.read(Word::from_i64(addr)).unwrap_or(Word::ZERO);
-            let [r, g, b, a] = color::pixel_to_rgba(word);
+            let [r, g, b, _a] = color::pixel_to_rgba(word);
             let offset = i * 4;
             rgba[offset] = r;
             rgba[offset + 1] = g;
             rgba[offset + 2] = b;
-            rgba[offset + 3] = a;
+            rgba[offset + 3] = 255; // Always fully opaque
         }
 
         rgba
@@ -133,22 +133,22 @@ mod tests {
 
         assert_eq!(rgba.len(), 2 * 2 * 4);
 
-        // Pixel 0: white
+        // Pixel 0: white (alpha forced to 255)
         assert_eq!(rgba[0], 255);
         assert_eq!(rgba[1], 255);
         assert_eq!(rgba[2], 255);
         assert_eq!(rgba[3], 255);
 
-        // Pixel 1: black (allow +-1 for quantization)
+        // Pixel 1: black RGB, alpha forced to 255
         assert!(rgba[4] <= 1);
         assert!(rgba[5] <= 1);
         assert!(rgba[6] <= 1);
-        assert!(rgba[7] <= 1);
+        assert_eq!(rgba[7], 255);
 
-        // Pixel 2: mid-gray (zero word)
+        // Pixel 2: mid-gray RGB (zero word), alpha forced to 255
         assert_eq!(rgba[8], 127);
         assert_eq!(rgba[9], 127);
         assert_eq!(rgba[10], 127);
-        assert_eq!(rgba[11], 127);
+        assert_eq!(rgba[11], 255);
     }
 }

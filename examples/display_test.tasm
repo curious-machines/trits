@@ -29,10 +29,14 @@
     LI R9, 10000
     LI R10, 256
 
-    ; R12 = multiplier to spread values across trit positions
-    ; 3^10 = 59049; this shifts counter values into the mid-range trits
-    ; so they hit the R/G/B channel bit positions in the pixel word layout
-    LI R12, 59049
+    ; R12 = multiplier to spread values across R/G/B channels
+    ; Multiply counter by 3^15 so incrementing values cycle through
+    ; the G and R channel trits (positions 15-26), producing a visible gradient
+    ; 3^13 = 1594323 gives good spread across B and G channels
+    LI R12, 1594323
+    ; Also create a base offset to push values away from zero (mid-grey)
+    ; by adding 364 * 3^9 (B channel max) + 364 * 3^15 (G channel max)
+    ; For simplicity, just use a large multiplier so colors vary visibly
 
 draw_loop:
     ; Compute framebuffer address: R11 = base + counter
